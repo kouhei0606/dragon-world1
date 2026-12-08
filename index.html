@@ -4,16 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>リョウタとドラゴンワールド</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Klee+One:wght@600&display=swap" rel="stylesheet">
 <style>
 /* 設計: 夜空のぼうけん。濃い紺の画面に金とあか、白い練習帳だけが明るく光る。ドラゴンを1日1体たおして強くなる */
 :root{
   --bg:#1a1747; --card:#272367; --ink:#f4f1ff; --sub:#b8b0f0; --line:#4b44a3; --soft:#37318a;
   --amber:#ffc83d; --amber-d:#c48d00; --good:#43d49a; --hana:#ff5a64;
-  --f-main:'Zen Maru Gothic','Hiragino Maru Gothic ProN','Yu Gothic',sans-serif;
-  --f-hand:'Klee One','Hiragino Mincho ProN',serif;
+  --f-main:'Hiragino Maru Gothic ProN','ヒラギノ丸ゴ ProN','BIZ UDPGothic','Yu Gothic','Meiryo','Noto Sans JP',sans-serif;
+  --f-hand:'Klee','YuKyokasho','Yu Kyokasho','UD デジタル 教科書体 N-R','UD Digi Kyokasho N-R','Hiragino Mincho ProN','Yu Mincho',serif;
   color-scheme:dark;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -700,6 +697,7 @@ const ENDM={bars:8,bpm:112,bass:'walk',kv:.26,vl:.07,lt:'brass',vb:.11,vp:.03,vs
   chords:[ch('D3',['D4','F#4','A4']),ch('A2',['A3','C#4','E4']),ch('B2',['B3','D4','F#4']),ch('G2',['G3','B3','D4']),ch('D3',['D4','F#4','A4']),ch('G2',['G3','B3','D4']),ch('A2',['A3','C#4','E4']),ch('D3',['D4','F#4','A4'])],
   lead:'D5:4 D5:2 F#5:2 A5:6 F#5:2 E5:4 E5:2 C#5:2 A4:4 C#5:4 D5:4 F#5:4 B5:4 A5:2 F#5:2 G5:6 F#5:2 E5:4 D5:4 F#5:4 A5:4 D6:4 A5:4 G5:4 B5:4 A5:4 G5:4 A5:4 G5:2 F#5:2 E5:4 C#5:4 D5:12 A4:2 C#5:2',
   drums:s=>(s===0||s===8?'k':'')+(s===4||s===12?'s':'')};
+const BGM_VOL=.65;
 const BGM={bus:null,timer:null,mode:null,want:null,next:0,step:0,T:{},dk:null};
 function bgmTrack(m){ if(!BGM.T[m]) BGM.T[m]=buildTrack({battle:BATTLE,title:TITLEM,ending:ENDM}[m]||HOMEM); return BGM.T[m]; }
 function bgmBus(a){ const inp=a.createGain(), out=a.createGain(), comp=a.createDynamicsCompressor(); comp.threshold.value=-20; comp.knee.value=18; comp.ratio.value=3.5; out.gain.value=0;
@@ -725,10 +723,12 @@ function vPluck(m,t,vol){ const a=AC,g=a.createGain(),lp=lpf(a,1500,.4),o=a.crea
 function drumHit(k,t,kv){ const a=AC; if(k==='k'){ const o=a.createOscillator(),g=a.createGain(); o.frequency.setValueAtTime(115,t); o.frequency.exponentialRampToValueAtTime(46,t+.14); g.gain.setValueAtTime(kv,t); g.gain.exponentialRampToValueAtTime(.001,t+.26); o.connect(g); g.connect(BGM.bus.inp); o.start(t); o.stop(t+.3); }
   else { const s=a.createBufferSource(); s.buffer=noiseBuf(a); const f=a.createBiquadFilter(),g=a.createGain(); if(k==='s'){ f.type='bandpass'; f.frequency.value=1100; f.Q.value=.7; g.gain.setValueAtTime(.06,t); g.gain.exponentialRampToValueAtTime(.001,t+.14); } else { f.type='bandpass'; f.frequency.value=5200; f.Q.value=.6; g.gain.setValueAtTime(.011,t); g.gain.exponentialRampToValueAtTime(.001,t+.05); } s.connect(f); f.connect(g); g.connect(BGM.bus.inp); s.start(t); s.stop(t+.2); } }
 function bgmStep(T,i,t,spb){ BGM.last=performance.now(); const o=T.o,L=T.lead[i]; const SB=T.stab[i]; if(SB) vStab(SB.ms,t,SB.l*spb,o.vs); if(L) (o.lt==='brass'?vBrass:vLead)(L.m,t,L.l*spb*.95,o.vl); const P=T.pad[i]; if(P) vPad(P.ms,t,P.l*spb,o.vp); const B=T.bass[i]; if(B) vBass(B.m,t,B.l*spb,o.vb); const A=T.arp[i]; if(A) vPluck(A.m,t,o.va); const D=T.drum[i]; if(D) for(const k of D) drumHit(k,t,o.kv); }
-function bgmTick(){ try{ const a=AC; if(!a||a.state!=='running'||!BGM.mode) return; if(BGM.next<a.currentTime) BGM.next=a.currentTime+.05; const T=bgmTrack(BGM.mode),spb=60/T.bpm/4; while(BGM.next<a.currentTime+.8){ bgmStep(T,BGM.step,BGM.next,spb); BGM.next+=spb; BGM.step++; if(BGM.step>=T.len){ if(T.o.once){ clearInterval(BGM.timer); BGM.timer=null; BGM.mode=null; BGM.want=null; return; } BGM.step=0; } } }catch(e){} }
+function bgmTick(){ try{ const a=AC; if(!a||a.state!=='running'||!BGM.mode) return; if(BGM.next<a.currentTime) BGM.next=a.currentTime+.05; const T=bgmTrack(BGM.mode),spb=60/T.bpm/4; while(BGM.next<a.currentTime+1.6){ bgmStep(T,BGM.step,BGM.next,spb); BGM.next+=spb; BGM.step++; if(BGM.step>=T.len){ if(T.o.once){ clearInterval(BGM.timer); BGM.timer=null; BGM.mode=null; BGM.want=null; return; } BGM.step=0; } } }catch(e){} }
+function bgmRefresh(){ try{ const a=AC; if(!a||a.state!=='running'||!BGM.timer||!BGM.bus||document.hidden) return; const old=BGM.bus,nb=bgmBus(a),t=a.currentTime; nb.out.gain.setValueAtTime(0,t); nb.out.gain.linearRampToValueAtTime(BGM_VOL,t+.9); old.out.gain.cancelScheduledValues(t); old.out.gain.setValueAtTime(old.out.gain.value,t); old.out.gain.linearRampToValueAtTime(0,t+.9); BGM.bus=nb; BGM.ctx=a; setTimeout(()=>{ try{ old.out.disconnect(); old.inp.disconnect(); }catch(e){} },4000); }catch(e){} }
+setInterval(bgmRefresh,180000);
 function bgmStop(){ if(BGM.timer){ clearInterval(BGM.timer); BGM.timer=null; } BGM.mode=null; }
 function bgmHealthy(){ return !!(BGM.timer&&AC&&BGM.ctx===AC&&AC.state==='running'&&BGM.bus&&performance.now()-(BGM.last||0)<2500); }
-function bgmPlay(mode,force){ BGM.want=mode; if(!state.settings.bgm){ bgmStop(); return; } if(!force&&BGM.mode===mode&&bgmHealthy()) return; try{ const a=actx(); if(a.state!=='running') a.resume(); if(!BGM.bus||BGM.ctx!==a){ BGM.bus=bgmBus(a); BGM.ctx=a; } const same=BGM.mode===mode; bgmStop(); BGM.mode=mode; if(!same||force) BGM.step=0; BGM.next=a.currentTime+.1; BGM.last=performance.now(); const g=BGM.bus.out.gain,t=a.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0,t); g.linearRampToValueAtTime(.8,t+(mode==='title'?.1:(same?.4:1.2))); BGM.timer=setInterval(bgmTick,90); }catch(e){} }
+function bgmPlay(mode,force){ BGM.want=mode; if(!state.settings.bgm){ bgmStop(); return; } if(!force&&BGM.mode===mode&&bgmHealthy()) return; try{ const a=actx(); if(a.state!=='running') a.resume(); if(!BGM.bus||BGM.ctx!==a){ BGM.bus=bgmBus(a); BGM.ctx=a; } const same=BGM.mode===mode; bgmStop(); BGM.mode=mode; if(!same||force) BGM.step=0; BGM.next=a.currentTime+.1; BGM.last=performance.now(); const g=BGM.bus.out.gain,t=a.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(0,t); g.linearRampToValueAtTime(BGM_VOL,t+(mode==='title'?.1:(same?.4:1.2))); BGM.timer=setInterval(bgmTick,200); }catch(e){} }
 function bgmDuck(on){ try{ if(!BGM.bus||!AC) return; const g=BGM.bus.duck.gain,t=AC.currentTime; g.setTargetAtTime(on?.45:1,t,on?.06:.2); clearTimeout(BGM.dk); if(on) BGM.dk=setTimeout(()=>bgmDuck(false),9000); }catch(e){} }
 setInterval(()=>{ try{ if(!state.settings.bgm||!BGM.want||!AC||document.hidden) return; if(AC.state==='closed'){ AC=null; BGM.bus=null; bgmPlay(BGM.want,true); return; } if(AC.state!=='running'){ const p=AC.resume(); if(p&&p.catch) p.catch(()=>{}); return; } if(!bgmHealthy()) bgmPlay(BGM.want,true); }catch(e){} },1500);
 function refreshBgm(){ document.querySelectorAll('.bgmtog').forEach(b=>b.classList.toggle('off',!state.settings.bgm)); }
@@ -1045,6 +1045,7 @@ function renderHome(){
   $('home').innerHTML=`<div class="wrap"><div class="brand"><div class="title"><span class="t1">リョウタと</span><span class="t2">ドラゴンワールド</span><span class="tag">カタカナを おぼえて、せかいを まもろう</span></div><button class="bgmtog" aria-label="おんがく">♪</button></div>${heroHTML()}${main}
   <div class="cal"><h3>はなまる カレンダー<span>${Math.min(state.lessonDone,LESSONS.length)} / ${LESSONS.length} にち</span></h3><div class="days">${cal}</div></div>
   <div class="row2"><button class="ghost" id="hBook">ドラゴンずかん・もじずかん</button></div>
+  <div class="row2"><button class="ghost" id="hSave">きろくを ほぞん</button></div>
   ${homeNote()}<button class="pbtn" id="hParent">おうちのかたへ(ながおし)</button></div>`;
   refreshBgm(); document.querySelectorAll('.ch').forEach(b=>b.onclick=()=>speak(b.dataset.s));
   const st=$('hStart'); if(st) st.onclick=()=>startSession('lesson');
@@ -1052,6 +1053,7 @@ function renderHome(){
   const ex=$('hExtra'); if(ex) ex.onclick=()=>startSession('extra');
   const nx=$('hNext'); if(nx) nx.onclick=goNextDay;
   $('hBook').onclick=renderBook;
+  $('hSave').onclick=openBackup;
   let tm; const pb=$('hParent'); const pd=()=>{tm=setTimeout(openParent,700)}, pu=()=>clearTimeout(tm);
   pb.onpointerdown=pd; pb.onpointerup=pu; pb.onpointerleave=pu; pb.onclick=e=>e.preventDefault();
   try{ tightBoss(); }catch(e){}
@@ -1086,8 +1088,8 @@ function renderBook(){
 /* ===== きろくの ひきつぎ ===== */
 const DEF_STATE=()=>({learned:{},lessonDone:0,days:{},xp:0,name:'',seenOp:false,seenEnd:false,allyName:'',rxp:0,lessonBonus:-1,lw:{},settings:{tol:'normal',voice:true,sound:true,bgm:true}});
 function homeNote(){
-  if(!STORE_OK) return `<div class="warnbox"><b>⚠ おうちのかたへ</b><br>この画面では、進み具合をこの端末に保存できていません。画面を閉じると、記録が消える可能性があります。<br><b>やること:</b><br>① 下の「おうちのかたへ」を長押し →「きろくを かきだす」で、練習のあとに記録をメモなどに保存してください。<br>② Safari や Chrome など、ふつうのブラウザで、リンクを直接開いて使ってください(プライベートブラウズは使わない)。<br>③ 記録が消えたときは、同じ画面の「きろくを よみこむ」で戻せます。</div>`;
-  if(state.lessonDone>=1&&(!state.lastExport||Date.now()-state.lastExport>3*86400000)) return `<div class="nudge">おうちのかたへ: 記録のバックアップ(ひきつぎコード)をおすすめします。下の「おうちのかたへ」を長押し →「きろくを かきだす」</div>`;
+  if(!STORE_OK) return `<div class="warnbox"><b>⚠ おうちのかたへ</b><br>この画面では、進み具合をこの端末に保存できていません。画面を閉じると、記録が消える可能性があります。<br><b>やること:</b><br>① 下の「きろくを ほぞん」→「きろくを かきだす」で、練習のあとに記録をメモなどに保存してください。<br>② Safari や Chrome など、ふつうのブラウザで、リンクを直接開いて使ってください(プライベートブラウズは使わない)。<br>③ 記録が消えたときは、おうちのかた用の画面(「おうちのかたへ」を長押し)の「きろくを よみこむ」で戻せます。</div>`;
+  if(state.lessonDone>=1&&(!state.lastExport||Date.now()-state.lastExport>3*86400000)) return `<div class="nudge">きろくの バックアップ(ひきつぎコード)を おすすめします。「きろくを ほぞん」→「きろくを かきだす」</div>`;
   return '';
 }
 async function packState(){ const bytes=new TextEncoder().encode(JSON.stringify({v:1,t:Date.now(),s:state})); let out=bytes,pre='KN1:'; try{ if(window.CompressionStream){ const cs=new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw')); out=new Uint8Array(await new Response(cs).arrayBuffer()); pre='KNZ:'; } }catch(e){ out=bytes; pre='KN1:'; } let bin=''; out.forEach(b=>bin+=String.fromCharCode(b)); return pre+btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
@@ -1101,13 +1103,21 @@ function wireTransfer(){
     const tx=$('pCodeTx'); tx.onfocus=()=>tx.select();
     $('pCopy').onclick=async()=>{ let ok=false; try{ await navigator.clipboard.writeText(code); ok=true; }catch(e){ try{ tx.focus(); tx.select(); ok=document.execCommand('copy'); }catch(_){} } $('pCopyMsg').textContent=ok?'コピーしました。メモなどに貼り付けて保存してください。':'コピーできませんでした。上の文字を長押しして、すべて選択してコピーしてください。'; };
   };
-  $('pImp').onclick=()=>{ box.innerHTML=`<p class="msg">保存しておいた文字を、下に貼り付けてください。</p><textarea id="pImpTx" class="codetx" rows="5" placeholder="KNZ:..."></textarea><div class="seg" style="margin-top:6px"><button id="pImpGo" class="on">よみこむ</button></div><p class="msg bad" id="pImpMsg"></p>`;
+  if($('pImp')) $('pImp').onclick=()=>{ box.innerHTML=`<p class="msg">保存しておいた文字を、下に貼り付けてください。</p><textarea id="pImpTx" class="codetx" rows="5" placeholder="KNZ:..."></textarea><div class="seg" style="margin-top:6px"><button id="pImpGo" class="on">よみこむ</button></div><p class="msg bad" id="pImpMsg"></p>`;
     $('pImpGo').onclick=async()=>{ const msg=$('pImpMsg'); msg.textContent=''; let s; try{ s=await unpackState($('pImpTx').value); }catch(e){ msg.textContent=e.message==='nodecomp'?'この端末では、このコードを読めません。コードを書き出した端末と同じブラウザで試してください。':'コードが正しくありません。コピーした文字が、最後まで入っているか確認してください。'; return; }
       const ok=await ask('この きろくを よみこむ?','いまの きろくは、この きろくに おきかわります。 コードの きろく: '+s.lessonDone+'にち おわり / いま: '+state.lessonDone+'にち おわり','よみこむ','やめる'); if(!ok) return;
       const ns=Object.assign(DEF_STATE(),s); ns.settings=Object.assign({tol:'normal',voice:true,sound:true,bgm:true},s.settings||{}); state=ns; save(); closeParent(); boot(); };
   };
 }
 
+function openBackup(){
+  const p=$('parent'); p.classList.remove('hidden');
+  p.innerHTML=`<div class="sheet"><h2>きろくの ほぞん</h2>
+  <div><p>いままでの きろくを、もじにして メモに ほぞん できるよ。「かきだす」を おして、「メモ」を えらんでね。</p><div class="seg" style="margin-top:8px"><button id="pExp" class="on">きろくを かきだす</button></div><div id="pCode"></div></div>
+  <div class="seg" style="margin-top:12px"><button id="pClose" class="on">とじる</button></div></div>`;
+  p.onclick=e=>{ if(e.target===p) closeParent(); };
+  $('pClose').onclick=closeParent; wireTransfer();
+}
 /* ===== おうちのかたへ ===== */
 function openParent(){
   const p=$('parent'); p.classList.remove('hidden');
@@ -1124,7 +1134,7 @@ function openParent(){
   <div class="dots">${dots}</div><p style="margin-top:8px">色が濃いほど、安定して書けている字です。</p></div>
   ${STORE_OK?'':'<div class="warnbox"><b>⚠ この画面では記録を保存できていません。</b><br>下の「きろくを かきだす」で、記録をメモなどに保存してください。</div>'}
   <div><h3>きろくの ひきつぎ(バックアップ)</h3><p>記録を文字として書き出して、メモなどに保存できます。記録が消えたときや、端末をかえるときに、「よみこむ」で戻せます。アカウントは必要ありません。</p><div class="seg" style="margin-top:8px"><button id="pExp">きろくを かきだす</button><button id="pImp">きろくを よみこむ</button></div><div id="pCode"></div></div>
-  <div><p>進み具合は、この端末のこのブラウザだけに保存されます。別の端末とは共有されません。</p><p style="margin-top:6px">筆順データ: KanjiVG (© Ulrich Apel, CC BY-SA 3.0)</p></div>
+  <div><p>進み具合は、この端末のこのブラウザだけに保存されます。別の端末とは共有されません。</p><p style="margin-top:6px;font-size:12px;line-height:1.5">筆順データ: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>(© Ulrich Apel、<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 3.0</a>)。カタカナ部分を取り出し、このアプリ用に加工して使用しています。加工した筆順データも同じ CC BY-SA 3.0 で提供します。</p></div>
   <div class="seg" style="margin-bottom:8px"><button id="pEnd">エンディングを ためしに みる(きろくは かわりません)</button></div><div class="seg"><button id="pClose" class="on">とじる</button><button id="pReset" class="dng">さいしょから やりなおす</button></div></div>`;
   p.onclick=e=>{ if(e.target===p) closeParent(); };
   p.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; state.settings[k]=k==='tol'?b.dataset.v:b.dataset.v==='true'; save(); if(k==='bgm') bgmApply(); openParent(); });
@@ -1197,7 +1207,7 @@ function drawBoard(now){
   }
   ctx.restore();
 }
-function drawBadge(p,n,col,scale=1){ const r=4.6*(scale>1.5?1:scale); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(p[0],p[1],r,0,7); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='700 5.6px "Zen Maru Gothic",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(n,p[0],p[1]+.3); }
+function drawBadge(p,n,col,scale=1){ const r=4.6*(scale>1.5?1:scale); ctx.fillStyle=col; ctx.beginPath(); ctx.arc(p[0],p[1],r,0,7); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='700 5.6px "Hiragino Maru Gothic ProN","Yu Gothic",sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(n,p[0],p[1]+.3); }
 function frame(now){ drawBoard(now); requestAnimationFrame(frame); } requestAnimationFrame(frame);
 
 /* ===== セッション ===== */
@@ -1440,7 +1450,8 @@ function finishSession(){
   const head=S.kind==='lesson'?`${d.n}を たおした!`:`${d.n}を たおした!`;
   const ret=got?`<div class="ret">${got.map(c=>`<span>${glyphSVG(c,9)}</span>`).join('')}</div><p>「${got.join(' ')}」を とりもどした!</p>`:'';
   const lvl=lv1>S.lv0?`<p class="xpline">レベルアップ! Lv.${S.lv0} → Lv.${lv1} ${titleOf(lv1)}</p>`:`<p>Lv.${lv1} ${titleOf(lv1)}</p>`;
-  e.innerHTML=`<h1>${head}</h1>${card}${ret}<p class="xpline">+${S.xp} XP</p>${lvl}${streak()>1&&state.days[todayKey()]?`<p>れんぞく ${streak()}にち!</p>`:''}${S.kind==='lesson'&&!cleared?`<p class="hintp" style="text-align:center">${state.lessonDone}にちめ クリア! ${state.lessonDone===LESSONS.length-1?'つぎは いよいよ キングとの さいごの たたかい!'+(gateNeed()>0?'<br>Lv.'+gateLv()+'に なると たたかえるよ。あと '+gateNeed()+'XP! ザコドラで ためよう':''):'つぎは '+(state.lessonDone+1)+'にちめ。'+(gateNeed()>0?' あと '+gateNeed()+'XPで つぎの ドラゴンと たたかう!':'')}<br>あした また ホームから「たたかう!」を おしてね</p>`:''}${S.kind==='extra'?`<p class="hintp" style="text-align:center">ザコドラを たおして、${allyNm()}が きたえられたよ!${S.noxp?'<br>きょうの ふくしゅうXPは おしまい! また あした やろう':S.cut?'<br>きょうの ふくしゅうの けいけんちは いっぱい! あたらしい カタカナを おぼえると、また きたえられるよ':''}</p>`:''}<button class="go" id="eHome" style="max-width:360px;width:100%;margin-top:6px">${cleared?'エンディングへ ▶':'ホームへ'}</button>${S.kind==='lesson'&&!cleared?'<button class="ghost sub2" id="eNext" style="max-width:360px;margin-top:8px">つづけて つぎの にちに すすむ</button>':''}`;
+  e.innerHTML=`<h1>${head}</h1>${card}${ret}<p class="xpline">+${S.xp} XP</p>${lvl}${streak()>1&&state.days[todayKey()]?`<p>れんぞく ${streak()}にち!</p>`:''}${S.kind==='lesson'&&!cleared?`<p class="hintp" style="text-align:center">${state.lessonDone}にちめ クリア! ${state.lessonDone===LESSONS.length-1?'つぎは いよいよ キングとの さいごの たたかい!'+(gateNeed()>0?'<br>Lv.'+gateLv()+'に なると たたかえるよ。あと '+gateNeed()+'XP! ザコドラで ためよう':''):'つぎは '+(state.lessonDone+1)+'にちめ。'+(gateNeed()>0?' あと '+gateNeed()+'XPで つぎの ドラゴンと たたかう!':'')}<br>あした また ホームから「たたかう!」を おしてね</p>`:''}${S.kind==='extra'?`<p class="hintp" style="text-align:center">ザコドラを たおして、${allyNm()}が きたえられたよ!${S.noxp?'<br>きょうの ふくしゅうXPは おしまい! また あした やろう':S.cut?'<br>きょうの ふくしゅうの けいけんちは いっぱい! あたらしい カタカナを おぼえると、また きたえられるよ':''}</p>`:''}<button class="go" id="eHome" style="max-width:360px;width:100%;margin-top:6px">${cleared?'エンディングへ ▶':'ホームへ'}</button>${S.kind==='lesson'&&!cleared?'<button class="ghost sub2" id="eSave" style="max-width:360px;width:100%;margin-top:8px">きょうの きろくを ほぞんしよう</button>':''}${S.kind==='lesson'&&!cleared?'<button class="ghost sub2" id="eNext" style="max-width:360px;margin-top:8px">つづけて つぎの にちに すすむ</button>':''}`;
+  const es=$('eSave'); if(es) es.onclick=openBackup;
   const en=$('eNext'); if(en) en.onclick=async()=>{ const yes=await ask('つづけて すすむ?','きょうは もう 1かい やったよ。つづけて やると ながくなるよ','すすむ!','やめる'); if(!yes) return; state.lessonBonus=state.lessonDone; save(); renderHome(); };
   $('eHome').onclick=cleared?async()=>{ await playStory(endingScenes(),'ending'); if(PREV){ state=JSON.parse(PREV); PREV=null; } else { state.seenEnd=true; } save(); renderHome(); }:renderHome;
   const em=['⭐','✨','🎉','💎','🔥','⚔️']; for(let i=0;i<30;i++){ const sp=document.createElement('span'); sp.className='conf'; sp.textContent=em[i%em.length]; sp.style.left=Math.random()*100+'%'; sp.style.animationDuration=(2.2+Math.random()*2.4)+'s'; sp.style.animationDelay=(Math.random()*1.2)+'s'; e.appendChild(sp); setTimeout(()=>sp.remove(),6500); }
