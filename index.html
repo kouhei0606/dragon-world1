@@ -171,6 +171,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .seg button.on{background:var(--amber);border-color:var(--amber);color:#3a2600}
 .seg label{font-size:14px;font-weight:700;min-width:110px}
 .dots{display:flex;flex-wrap:wrap;gap:4px}
+.lvbox:not(:empty){margin-top:8px;padding:10px;border-radius:12px;background:var(--bg)}
 .dots span{font-size:15px;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--bg);font-weight:900}
 .dots span.l1,.dots span.l2{background:#fbe3ad;color:#5a3d00}.dots span.l3,.dots span.l4{background:#bcdcff;color:#0b2f66}.dots span.l5{background:#9bdcbc;color:#0b3d2a}
 .dng{color:var(--hana)!important}
@@ -1131,7 +1132,7 @@ function openParent(){
   <div class="seg" style="margin-top:8px"><label>こうかおん</label>${seg('sound',[['true','あり'],['false','なし']])}</div><div class="seg" style="margin-top:8px"><label>おんがく(BGM)</label>${seg('bgm',[['true','あり'],['false','なし']])}</div></div>
   <div><h3>すすみぐあい(いま ${Math.min(state.lessonDone+1,LESSONS.length)}日目 / ${LESSONS.length}日)</h3>
   <div class="seg" style="margin-bottom:10px"><button id="pPrev">◀ 1日もどす</button><button id="pNext">1日すすめる ▶</button></div>
-  <div class="dots">${dots}</div><p style="margin-top:8px">色が濃いほど、安定して書けている字です。</p></div>
+  <div class="dots">${dots}</div><p style="margin-top:8px">色が濃いほど、安定して書けている字です。</p><p style="margin-top:6px;font-size:13px">字をタップすると、その字の状態(れんしゅう中・だいぶかける・ばっちり)を変えられます。復習させたい字は「れんしゅう中」にしてください。</p><div id="pLv" class="lvbox"></div></div>
   ${STORE_OK?'':'<div class="warnbox"><b>⚠ この画面では記録を保存できていません。</b><br>下の「きろくを かきだす」で、記録をメモなどに保存してください。</div>'}
   <div><h3>きろくの ひきつぎ(バックアップ)</h3><p>記録を文字として書き出して、メモなどに保存できます。記録が消えたときや、端末をかえるときに、「よみこむ」で戻せます。アカウントは必要ありません。</p><div class="seg" style="margin-top:8px"><button id="pExp">きろくを かきだす</button><button id="pImp">きろくを よみこむ</button></div><div id="pCode"></div></div>
   <div><p>進み具合は、この端末のこのブラウザだけに保存されます。別の端末とは共有されません。</p><p style="margin-top:6px;font-size:12px;line-height:1.5">筆順データ: <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a>(© Ulrich Apel、<a href="https://creativecommons.org/licenses/by-sa/3.0/deed.ja" target="_blank" rel="noopener">CC BY-SA 3.0</a>)。カタカナ部分を取り出し、このアプリ用に加工して使用しています。加工した筆順データも同じ CC BY-SA 3.0 で提供します。</p></div>
@@ -1139,6 +1140,11 @@ function openParent(){
   p.onclick=e=>{ if(e.target===p) closeParent(); };
   p.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; state.settings[k]=k==='tol'?b.dataset.v:b.dataset.v==='true'; save(); if(k==='bgm') bgmApply(); openParent(); });
   $('pClose').onclick=closeParent; wireTransfer();
+  const lvName=b=>b>=5?'ばっちり':(b>=3?'だいぶかける':'れんしゅう中');
+  const showLv=c=>{ const L=state.learned[c], box=$('pLv'); if(!L){ box.innerHTML=`<p class="msg">「${c}」は、まだ ならっていない字です。</p>`; return; }
+    box.innerHTML=`<p class="msg"><b style="font-size:20px">${c}</b> いまの状態: <b>${lvName(L.box)}</b></p><div class="seg">${[['れんしゅう中',1],['だいぶかける',3],['ばっちり',5]].map(([n,v])=>`<button data-v="${v}" class="${lvName(L.box)===n?'on':''}">${n}</button>`).join('')}</div>`;
+    box.querySelectorAll('button').forEach(bt=>bt.onclick=()=>{ L.box=+bt.dataset.v; save(); document.querySelectorAll('#parent .dots span').forEach(sp=>{ if(sp.textContent===c) sp.className='l'+lvl(c); }); showLv(c); }); };
+  document.querySelectorAll('#parent .dots span').forEach(sp=>{ sp.style.cursor='pointer'; sp.onclick=()=>showLv(sp.textContent); });
   $('pPrev').onclick=()=>{ state.lessonDone=Math.max(0,state.lessonDone-1); save(); openParent(); };
   $('pNext').onclick=()=>{ state.lessonDone=Math.min(LESSONS.length,state.lessonDone+1); save(); openParent(); };
   $('pEnd').onclick=()=>{ closeParent(); PREV=JSON.stringify(state); state.seenEnd=false; state.lessonDone=LESSONS.length-1; state.xp=Math.max(state.xp,xpAt(FINAL_LV)); const dr=DRAGONS[DRAGONS.length-1]; SES={kind:'lesson',steps:[],i:0,abort:false,done:18,xp:60,lv0:lvOf(state.xp).l,dragon:dr}; finishSession(); };
@@ -1416,7 +1422,7 @@ function endingScenes(){ const hH='りょうた', aH=allyBase(), aK=toKata(aH); 
  {vis:()=>`<div class="cert"><div class="ct">でんせつの ゆうしゃ</div><div class="cn">リョウタ</div><div class="cm">カタカナ ${ALL.length}もじを ぜんぶ おぼえて、<br>せかいを まもりました</div><svg class="h" viewBox="-40 -40 80 80"><path d="${HANA}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="cd">${new Date().toLocaleDateString('ja-JP')}</div></div>`,bg:'#8a6a10',text:()=>'リョウタは カタカナの せかいを まもった! みんなが よぶ。「でんせつの ゆうしゃ リョウタ!」'},
  {dawn:true,bg:'#0a0626',text:()=>''},
  {vis:()=>`<div class="evo" style="height:230px"><div class="dragon still evoNew">${allyArt(ALLY_LV.length-1)}</div></div>`,bg:'#3a2a8c',text:()=>`${aK}と リョウタの ぼうけんは、これで ひとまず おしまい。ありがとう、リョウタ! これからは、リョウタの せかいでも カタカナの ちからを つかって なかまを まもってね!`},
- {vis:()=>`<div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%"><div class="flyw"><div class="fly1"><div class="fly2"><div class="dragon still">${allyArt(ALLY_LV.length-1)}</div></div></div></div><div class="owari">オワリ</div></div>`,bg:'#3a2a8c',btn:'ホームへ',text:()=>''}
+ {vis:()=>`<div style="display:flex;flex-direction:column;align-items:center;gap:10px;width:100%"><div class="flyw"><div class="fly1"><div class="fly2"><div class="dragon still">${allyArt(ALLY_LV.length-1)}</div></div></div></div><div class="owari">オワリ</div></div>`,bg:'#3a2a8c',btn:'ホームへ',hold:7600,text:()=>''}
 ]; }
 function playStory(scenes,mode){ return new Promise(resolve=>{
   show('story'); bgmPlay(mode||'home'); let i=0, timer=null; const root=$('story');
@@ -1426,6 +1432,7 @@ function playStory(scenes,mode){ return new Promise(resolve=>{
     if(sc.dawn){ const k=i; clearInterval(timer); root.innerHTML=`<div class="dawnw">${TTL_BG.replace(/(id="|url\(#|href="#)w/g,'$1d')}<div class="dawntx">せかいに<br>ひかりが もどった!</div></div>`; try{ tone([[392,.18],[523,.18],[659,.18],[784,.18],[1047,.7]]); }catch(e){} requestAnimationFrame(()=>requestAnimationFrame(()=>{ const w=root.querySelector('.dawnw'); if(w) w.classList.add('on'); })); setTimeout(()=>{ if(i===k){ i++; render(); } },6000); return; }
     root.innerHTML=`<button class="skip" id="stSkip">${last?'':'スキップ ▶▶'}</button><div class="sv">${sc.vis()}</div>${sc.form?`<div class="nameform"><input id="stName" maxlength="6" placeholder="ひらがなで なまえ" value="${state.allyName||''}" autocomplete="off" lang="ja"><small>つかえるのは「ひらがな」だけ(6もじまで)</small><small id="nameErr" style="color:#ff8a8a;min-height:18px"></small></div>`:''}<div class="stext" id="stText"></div><button class="go" id="stNext">${sc.btn||'つぎへ ▶'}</button>`;
     if(last) $('stSkip').style.visibility='hidden';
+    if(sc.hold){ const nb=$('stNext'); nb.disabled=true; nb.style.opacity='.3'; setTimeout(()=>{ try{ nb.disabled=false; nb.style.transition='opacity .6s'; nb.style.opacity=''; }catch(e){} },sc.hold); }
     let n=0; clearInterval(timer); const tx=$('stText'); timer=setInterval(()=>{ n++; tx.textContent=full.slice(0,n); if(n>=full.length) clearInterval(timer); },38);
     if(full) speak(full);
     tx.onclick=()=>{ clearInterval(timer); tx.textContent=full; speak(full); };
