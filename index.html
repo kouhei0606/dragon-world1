@@ -1096,7 +1096,8 @@ function wireTransfer(){
   const box=$('pCode'); if(!box) return;
   $('pExp').onclick=async()=>{ let code=''; try{ code=await packState(); }catch(e){ box.innerHTML='<p class="msg bad">書き出せませんでした。</p>'; return; }
     state.lastExport=Date.now(); save();
-    box.innerHTML=`<p class="msg">下の文字を、まるごとコピーして、メモなどに保存してください。</p><textarea id="pCodeTx" class="codetx" readonly rows="5">${code}</textarea><div class="seg" style="margin-top:6px"><button id="pCopy">コピー</button></div><p class="msg" id="pCopyMsg"></p>`;
+    box.innerHTML=`<p class="msg">下の文字を、まるごとコピーして、メモなどに保存してください。</p><textarea id="pCodeTx" class="codetx" readonly rows="5">${code}</textarea><div class="seg" style="margin-top:6px">${navigator.share?'<button id="pShare" class="on">メモなどに おくる</button>':''}<button id="pCopy">コピー</button></div><p class="msg" id="pCopyMsg"></p>`;
+    if($('pShare')) $('pShare').onclick=async()=>{ try{ await navigator.share({title:'カタカナの きろく',text:code}); $('pCopyMsg').textContent='おくりました。「メモ」をえらぶと、メモに保存できます。'; }catch(e){ if(e&&e.name!=='AbortError') $('pCopyMsg').textContent='おくれませんでした。「コピー」をつかってください。'; } };
     const tx=$('pCodeTx'); tx.onfocus=()=>tx.select();
     $('pCopy').onclick=async()=>{ let ok=false; try{ await navigator.clipboard.writeText(code); ok=true; }catch(e){ try{ tx.focus(); tx.select(); ok=document.execCommand('copy'); }catch(_){} } $('pCopyMsg').textContent=ok?'コピーしました。メモなどに貼り付けて保存してください。':'コピーできませんでした。上の文字を長押しして、すべて選択してコピーしてください。'; };
   };
@@ -1275,7 +1276,7 @@ async function startSession(kind,free){
 }
 $('btnClose').onclick=async()=>{ if(!SES) return; const yes=await ask('ホームに もどる?','ここまでの けいけんちは のこるよ','ホームへ','つづける'); if(!yes||!SES) return; SES.abort=true; resolvePending({abort:true}); B.active=false; try{speechSynthesis.cancel();}catch(e){} renderHome(); };
 
-function pickWeak(exclude,n,noSmall){ const now=Date.now(); return Object.keys(state.learned).filter(c=>!exclude.includes(c)&&!(noSmall&&SMALLS.includes(c))).map(c=>{const L=state.learned[c]; return {c,s:L.box-Math.min((now-L.last)/864e5,10)*.3+Math.random()*.6};}).sort((a,b)=>a.s-b.s).slice(0,n).map(x=>x.c); }
+function pickWeak(exclude,n,noSmall){ const now=Date.now(); return Object.keys(state.learned).filter(c=>!exclude.includes(c)&&!(noSmall&&SMALLS.includes(c))).map(c=>{const L=state.learned[c]; return {c,s:L.box+(L.box>=5?10:0)-Math.min((now-L.last)/864e5,10)*.3+Math.random()*.6};}).sort((a,b)=>a.s-b.s).slice(0,n).map(x=>x.c); }
 function buildPlan(kind){
   const lesson=kind==='lesson'?(LESSONS[state.lessonDone]||[]):[];
   const boss=kind==='lesson'&&!lesson.length;
@@ -1292,10 +1293,10 @@ function applyResult(st,r){
   const c=st.c; let L=state.learned[c];
   if(!L){ if(st.first||st.free){ L=state.learned[c]={box:1,last:Date.now(),seen:0,miss:0}; } else return; }
   L.seen++; L.last=Date.now();
-  if(st.t==='choose'){ if(r.tries>1){L.box=Math.max(1,L.box-1);} else {L.box=Math.min(5,L.box+ (Math.random()<.5?1:0));} }
-  else if(st.first) { /* 初回はboxを1のまま */ }
-  else if(r.clean) L.box=Math.min(5,L.box+1);
-  else if(!r.ok){ L.box=Math.max(1,L.box-1); L.miss++; }
+  if(st.t==='choose'){ /* えらぶは判定に使わない(加点0・減点なし) */ }
+  else if(st.first){ if(r.clean) L.box=Math.max(L.box,4); }
+  else if(r.clean) L.box=Math.min(5,L.box+2);
+  else if(!r.ok){ L.miss++; }
   save();
 }
 
