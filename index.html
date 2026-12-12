@@ -126,7 +126,7 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 </style>
 <section id="play" class="screen hidden">
   <div class="top"><button class="x" id="btnClose" aria-label="ホームにもどる">◀ ホーム</button><div class="herochip"><div class="l1"><b id="heroLv">Lv.1</b><span id="heroTitle"></span></div><div class="xpbar"><i id="xpI"></i></div></div><button class="bgmtog" aria-label="おんがく">♪</button></div>
-  <div class="arena" id="arena"><div class="plate"><b id="dName"></b><div class="hp"><i id="hpI"></i></div></div><div class="field"><div class="allybox" id="allyBox"></div><div class="dragon" id="dragonBox"></div></div><div class="fx" id="fx"></div></div>
+  <div class="arena" id="arena"><div class="plate"><b id="dName"></b><div class="hp"><i id="hpI"></i></div></div><div class="field"><div class="allybox" id="allyBox"></div><div class="dragon" id="dragonBox"></div></div><div class="fx" id="fx"></div><div id="hearts"></div></div>
   <div class="prompt"><div id="pEmoji"></div><div id="pMain"></div><button class="spk" id="btnSpeak" aria-label="おとをきく">🔊</button></div>
   <div class="stage" id="stage">
     <div id="boardWrap"><canvas id="cv"></canvas><svg id="hana" viewBox="-40 -40 80 80"><path id="hanaP" pathLength="1" d=""/></svg></div>
@@ -580,6 +580,52 @@ button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .wzflash{position:absolute;inset:0;background:#fff;opacity:0;animation:wzfl 1s ease-out forwards;pointer-events:none;z-index:5}
 @keyframes wzfl{0%{opacity:0}25%{opacity:.9}100%{opacity:0}}
 </style>
+<style id="g18">
+#hearts{position:absolute;left:8px;bottom:5px;z-index:5;display:flex;gap:3px;pointer-events:none}
+#hearts i{font-style:normal;font-size:20px;line-height:1;filter:drop-shadow(0 1px 0 #0008)}
+#hearts i.on{color:#ff4d6d;text-shadow:0 0 8px #ff4d6d88}
+#hearts i.off{color:#ffffff44}
+#hearts i.lose{animation:heartLose .8s ease-out}
+@keyframes heartLose{0%{transform:scale(1.7);color:#fff}40%{transform:scale(1.3) rotate(-14deg)}100%{transform:scale(1)}}
+.allybox.hurt{animation:hurtA .6s ease-in-out}
+@keyframes hurtA{0%,100%{filter:none;transform:translateX(0)}15%{filter:brightness(2) sepia(1) hue-rotate(-30deg) saturate(4);transform:translateX(-10px)}35%{transform:translateX(8px)}55%{transform:translateX(-6px)}80%{filter:none;transform:translateX(3px)}}
+.allybox.down{filter:grayscale(1) brightness(.75)!important;transform:rotate(-78deg) translateY(10px)!important;transform-origin:50% 90%;transition:transform .5s,filter .5s}
+.impact.foe{border-color:#ff6b6b;box-shadow:0 0 24px #ff3b3b,inset 0 0 18px #ff9a9a}
+.atkname{bottom:28px!important}
+.foetx{position:absolute;left:6%;top:32%;font-weight:900;font-size:22px;color:#ffb3b3;text-shadow:0 2px 0 #5a0000,0 0 10px #ff3b3b;animation:foetxA 1s ease-out forwards;z-index:6}
+@keyframes foetxA{0%{opacity:0;transform:translateY(10px) scale(.6)}20%{opacity:1;transform:translateY(0) scale(1.2)}80%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#defeat{position:absolute;inset:0;z-index:42;display:grid;place-items:center;background:rgba(10,6,30,.84)}
+.dfbox{width:min(88vw,380px);padding:20px 16px;border-radius:22px;background:linear-gradient(#2a2a6a,#1a1a4a);border:3px solid #8a93ff;box-shadow:0 0 26px #8a93ff66;text-align:center;color:#fff;animation:wzpop .5s cubic-bezier(.3,1.6,.5,1)}
+.dft{font-weight:900;font-size:24px;color:#ffd6d6;text-shadow:0 2px 0 #000a}
+.dfs{font-size:15px;font-weight:700;margin:10px 0 16px;line-height:1.6;color:#dfe6ff}
+.dfh{display:block;margin:12px auto 0;background:none;border:0;color:#aab3ff;font-size:14px;font-weight:800;text-decoration:underline;padding:6px 12px}
+</style>
+<style id="g19">
+#trv{position:absolute;inset:0;z-index:50;overflow:hidden;background:#0b0b24;color:#fff;font-family:inherit}
+#trv .tv-bg{position:absolute;inset:0}
+#trv .tv-top{position:absolute;left:0;right:0;text-align:center;font-weight:900}
+#trv .tv-top b{display:block;font-size:clamp(20px,6.2vw,28px);color:#ffe14d;text-shadow:0 3px 0 #000a;letter-spacing:.04em}
+#trv .tv-top small{display:block;margin-top:6px;font-size:14px;font-weight:800;color:#dfe9ff}
+#trv .tv-win{position:absolute;overflow:hidden;border-radius:20px;border:3px solid #ffffff55;box-shadow:0 0 28px #0008}
+#trv .tv-strip{position:absolute;left:0;top:0;height:100%;display:flex;will-change:transform}
+#trv .tv-strip>div{height:100%;flex:none;position:relative}
+#trv .tv-strip svg{width:100%;height:100%;display:block}
+#trv .tv-haze{position:absolute;top:0;bottom:0;width:150px;margin-left:-75px;filter:blur(6px)}
+#trv .tv-cl{position:absolute;border-radius:50px;background:#ffffff;opacity:.55;filter:blur(2px)}
+#trv .tv-ln{position:absolute;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#ffffffcc)}
+#trv .tv-ally{position:absolute;width:156px;height:156px}
+#trv .tv-ally .fl{width:100%;height:100%;transform:scaleX(-1);display:flex;justify-content:center}
+#trv .tv-ally svg{width:100%;height:100%}
+#trv .tv-foe{position:absolute;width:200px;height:200px;opacity:0}
+#trv .tv-foe svg{width:100%;height:100%;filter:brightness(0) drop-shadow(0 0 10px var(--g,#ff4040))}
+#trv .tv-eye{position:absolute;width:9px;height:9px;border-radius:50%;background:var(--e,#ffd23f);box-shadow:0 0 10px var(--e,#ffd23f),0 0 20px var(--e,#ffd23f)}
+#trv .tv-fl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+#trv .tv-cap{position:absolute;left:0;right:0;text-align:center;font-weight:900;font-size:clamp(16px,4.9vw,21px);line-height:1.5;text-shadow:0 2px 0 #000a;padding:0 16px}
+#trv .tv-skip{position:absolute;left:0;right:0;bottom:16px;text-align:center;font-size:12px;font-weight:800;opacity:.6}
+#trv .tv-fade{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none}
+</style>
+
+
 
 
 
@@ -1122,7 +1168,7 @@ function renderHome(){
     main=`<div class="boss" style="--aura:${auraOf(dd)}"><div class="dragon sil" style="height:170px">${dragonSVG(dd)}</div><div class="nm"><small>${idx+1}にちめ(ぜんぶで ${LESSONS.length}にち) つぎの ドラゴン</small>${dd.t?dd.t+' ':''}${dd.n}</div><div class="lab">あと ${gateNeed()}XPで つぎの ドラゴンと たたかう! (Lv.${gateLv()} が ひつよう)</div></div><button class="go" id="hExtra">ザコドラと たたかって XPを ためよう<small>きょうは あと ${rxLeft()}かい XPが たまるよ</small></button><p class="hintp">ここまで おぼえた カタカナを ふくしゅうして、${allyNm()}を きたえよう!</p>`;
   }else if(L){
     const dd=dragonFor(idx);
-    main=`<div class="boss" style="--aura:${auraOf(dd)}"><div class="dragon enter" style="height:200px">${dragonSVG(dd)}</div><div class="nm"><small>${idx+1}にちめ(ぜんぶで ${LESSONS.length}にち)${idx===LESSONS.length-1?' さいごの たたかい!':' きょうの ドラゴン'}</small>${dd.t?dd.t+' ':''}${dd.n}</div><div class="lab">${L.length?`「${L.join(' ')}」を うばわれた! とりもどそう!`:'ここまでの カタカナで キングを たおそう!'}</div><div class="chars">${L.map(c=>`<button class="ch" data-s="${c}" style="font:inherit;color:inherit;cursor:pointer">${glyphSVG(c,7)}<b style="${lab(c).length>2?'font-size:11px;white-space:nowrap':''}">${lab(c)}</b></button>`).join('')}</div></div><button class="go" id="hStart">たたかう!<small>15ふんくらい</small></button>`;
+    main=`<div class="boss" style="--aura:${auraOf(dd)}"><div class="dragon enter" style="height:200px">${dragonSVG(dd)}</div><div class="nm"><small>${idx+1}にちめ(ぜんぶで ${LESSONS.length}にち)${idx===LESSONS.length-1?' さいごの たたかい!':' きょうの ドラゴン'}</small>${dd.t?dd.t+' ':''}${dd.n}</div><div class="lab">${L.length?`「${L.join(' ')}」を うばわれた! とりもどそう!`:'ここまでの カタカナで キングを たおそう!'}</div><div class="chars">${L.map(c=>`<button class="ch" data-s="${c}" style="font:inherit;color:inherit;cursor:pointer">${glyphSVG(c,7)}<b style="${lab(c).length>2?'font-size:11px;white-space:nowrap':''}">${lab(c)}</b></button>`).join('')}</div></div><button class="go" id="hStart">${(state.prog&&state.prog.ld===state.lessonDone&&Array.isArray(state.prog.steps)&&state.prog.i<state.prog.steps.length)?'つづきから たたかう!':'たたかう!'}<small>15ふんくらい</small></button>`;
   }else{
     main=`<div class="boss" style="--aura:rgba(255,200,60,.4)"><div class="dragon still" style="height:150px">${dragonSVG(DRAGONS[DRAGONS.length-1])}</div><div class="nm">ぜんぶの ドラゴンを たおした!<small>でんせつの ゆうしゃ。ふくしゅうで もっと つよく なろう</small></div></div>${state.seenEnd?'':'<button class="go" id="hEnd" style="margin-bottom:10px">エンディングを みる ▶</button>'}<button class="go" id="hStart">ふくしゅうの たたかい<small>15ふんくらい</small></button>`;
   }
@@ -1447,6 +1493,55 @@ async function hitDragon(st,res){
   if(last){ await sleep(650); if(SES.abort) return; $('dragonBox').className='dragon dead'; sndFin(); banner(SES.kind==='lesson'?'ドラゴンを たおした!':'クリア!'); await sleep(1500); }
   if(after>before&&!SES.abort){ await sleep(last?0:350); await levelUp(after,before); const t0=titleOf(before),t1=titleOf(after); if(t0!==t1&&!SES.abort) await titleUp(t0,t1); }
 }
+const PLACE=['かざん','うみ','もり','さばく','かみなりぐも','こおりの だいち','いわやま','しんかい','かぜの たに','やみの もり','ひかりの ちょうじょう','つきの うらがわ','マグマの たに','ネオンの まち','どくの ぬま','ほしぞらの おか','てつの ようさい','にじの はし','たいようの とう','ドラゴンの おしろ'];
+function travelScene(fi,ti,opt){ opt=opt||{}; return new Promise(res=>{
+  const to=DRAGONS[ti], king=!!to.crown, D=king?9.5:8.5; let spoke=false;
+  const kf=SCENE_OF[Math.min(fi,SCENE_OF.length-1)], kt=SCENE_OF[Math.min(ti,SCENE_OF.length-1)];
+  const stg=allyStage(opt.lv?lvOf(state.xp).l:(MINLV[ti]||1));
+  const o=document.createElement('div'); o.id='trv'; $('app').appendChild(o); const W=o.clientWidth||390,H=o.clientHeight||780;
+  const dA=SCENES[kf]||SCENES.meadow, dB=SCENES[kt]||SCENES.meadow;
+  const wW=W-24, wH=Math.round(Math.min(H*.52,wW*1.25)), wTop=Math.round(H*.18), sW=Math.round(Math.max(wH*2.2,wW*1.8));
+  const place=PLACE[Math.min(ti,PLACE.length-1)];
+  o.innerHTML=`<div class="tv-bg" id="tvBg"></div><div class="tv-top"><b>${king?'いよいよ さいごの たたかい!':'つぎの ぼうけんへ!'}</b><small>${to.t} ${to.n}が すむ ばしょへ</small></div>
+  <div class="tv-win" id="tvWin"><div class="tv-strip" id="tvStrip"><div style="width:${sW}px">${sceneSVG(kf,fi+11)}</div><div style="width:${sW}px">${sceneSVG(kt,ti+11)}<i class="tv-haze" style="left:0;background:linear-gradient(90deg,transparent,${dB[0]}ee 50%,transparent)"></i></div></div><div id="tvCl"></div><div id="tvLn"></div>
+  <div class="tv-foe" id="tvFoe" style="--g:${to.glow||to.c1}">${dragonSVG(to)}</div><div class="tv-ally" id="tvAlly"><div class="fl"><div class="dragon" style="width:100%;height:100%">${allyArt(stg)}</div></div></div><div class="tv-fl" id="tvFl"></div></div>
+  <div class="tv-cap" id="tvCap"></div><div class="tv-skip">タップで とばす</div><div class="tv-fade" id="tvFade"></div>`;
+  const $$=id=>o.querySelector('#'+id), win=$$('tvWin'), strip=$$('tvStrip'), al=$$('tvAlly'), foe=$$('tvFoe'), cap=$$('tvCap'), fade=$$('tvFade'), fl=$$('tvFl'), bg=$$('tvBg'), cl=$$('tvCl'), ln=$$('tvLn'), top=o.querySelector('.tv-top');
+  win.style.cssText+=`left:12px;top:${wTop}px;width:${wW}px;height:${wH}px`; top.style.top=Math.round(H*.065)+'px'; cap.style.top=(wTop+wH+22)+'px';
+  bg.style.background=`linear-gradient(${dA[0]},${dB[0]})`;
+  const C=[],L=[]; for(let i=0;i<6;i++){ const e=document.createElement('i'); e.className='tv-cl'; const w=60+i*13, h=16+i*3; e.style.width=w+'px'; e.style.height=h+'px'; e.style.top=(8+((i*53)%40))+'%'; cl.appendChild(e); C.push({e,sp:34+i*22,off:i*83,w}); }
+  for(let i=0;i<10;i++){ const e=document.createElement('i'); e.className='tv-ln'; const w=36+(i*29)%60; e.style.width=w+'px'; e.style.top=(14+((i*37)%70))+'%'; ln.appendChild(e); L.push({e,sp:420+(i*47)%260,off:i*61,w}); }
+  const cp=(v,a,b)=>Math.max(a,Math.min(b,v)), ss=x=>x*x*(3-2*x);
+  const FL=king?[1.1,2.3,3.2]:[];
+  const render=t=>{ const p=ss(cp((t-.4)/3.6,0,1)), moving=p>0&&p<1?1:.35;
+    strip.style.transform=`translateX(${(-(sW-wW)/2-p*sW).toFixed(1)}px)`;
+    C.forEach(c=>{ const x=wW+60-((t*c.sp*(.6+p)+c.off)%(wW+120+c.w)); c.e.style.transform=`translateX(${x.toFixed(1)}px)`; });
+    L.forEach(l=>{ const x=wW+40-((t*l.sp+l.off)%(wW+160)); l.e.style.transform=`translateX(${x.toFixed(1)}px)`; l.e.style.opacity=(.15+.5*moving).toFixed(2); });
+    const bob=Math.sin(t*5.2)*7, tilt=Math.sin(t*2.6)*4-2;
+    al.style.transform=`translate(${(wW*.22-78).toFixed(1)}px,${(wH*.5-78+bob).toFixed(1)}px) rotate(${tilt.toFixed(1)}deg) scale(${(1+.025*Math.sin(t*13)).toFixed(3)})`;
+    const q=cp((t-3.4)/1.0,0,1), qe=1-Math.pow(1-q,3); foe.style.opacity=q.toFixed(2); foe.style.transform=`translate(${(wW+30-(wW+30-(wW*.68-100))*qe).toFixed(1)}px,${(wH*.5-100).toFixed(1)}px) scale(${(.55+.45*qe).toFixed(3)})`;
+    top.style.opacity=cp(t/.5,0,1).toFixed(2);
+    const late=t>=3.9; if(late&&!spoke){ spoke=true; try{ if(!opt.manual){ o.querySelector('.tv-skip').textContent='タップで たたかいへ'; } }catch(e){} } cap.innerHTML=late?`<span style="color:#ffe14d">…あっ!</span><br>${to.t} ${to.n}が まちかまえている!`:`${place}へ むかっている…`; cap.style.opacity=cp((t-.3)/.5,0,1).toFixed(2);
+    let f=0; FL.forEach(ft=>{ const d=t-ft; if(d>=0&&d<.3) f=Math.max(f,.85*(1-d/.3)); }); fl.style.opacity=f.toFixed(2);
+    fade.style.opacity=(t<.4?1-t/.4:(t>D-.45?cp((t-(D-.45))/.45,0,1):0)).toFixed(2); };
+  const wind=(()=>{ try{ if(opt.manual||!state.settings.sound) return null; const a=actx(), n=Math.floor(a.sampleRate*D), buf=a.createBuffer(1,n,a.sampleRate), d=buf.getChannelData(0); let l=0; for(let i=0;i<n;i++){ l=l*.985+(Math.random()*2-1)*.06; d[i]=l*3; } const src=a.createBufferSource(); src.buffer=buf; const bp=a.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=520; bp.Q.value=.7; const g=a.createGain(); const t=a.currentTime; g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(.22,t+1.2); g.gain.setValueAtTime(.22,t+3.4); g.gain.linearRampToValueAtTime(.0001,t+5); src.connect(bp).connect(g).connect(a.destination); src.start(t); return {stop:()=>{ try{ g.gain.cancelScheduledValues(a.currentTime); g.gain.setValueAtTime(g.gain.value,a.currentTime); g.gain.linearRampToValueAtTime(.0001,a.currentTime+.2); src.stop(a.currentTime+.25); }catch(e){} }}; }catch(e){ return null; } })();
+  const end=()=>{ if(wind) wind.stop(); o.remove(); res(); };
+  render(0);
+  if(opt.manual){ window.__trv={render,D,end,el:o}; return; }
+  let t0=null,done=false; const fin=()=>{ if(done) return; done=true; cancelAnimationFrame(raf); end(); };
+  o.onclick=()=>{ fade.style.transition='opacity .25s'; fade.style.opacity=1; setTimeout(fin,260); };
+  let raf; const step=ts=>{ if(done) return; if(t0==null) t0=ts; const t=(ts-t0)/1000; if(t>=D){ fin(); return; } render(t); raf=requestAnimationFrame(step); }; raf=requestAnimationFrame(step); }); }
+const MAXH=3;
+function heartsUI(lostIdx){ const h=$('hearts'); if(!h) return; if(!SES||SES.kind==='free'){ h.style.display='none'; return; } h.style.display='flex'; h.innerHTML=Array.from({length:MAXH},(_,i)=>`<i class="${i<SES.hearts?'on':'off'}${i===lostIdx?' lose':''}">♥</i>`).join(''); }
+function defeatScreen(){ return new Promise(res=>{ const a=$('allyBox'); if(a) a.classList.add('down'); try{ tone([[262,.18],[220,.18],[175,.36]]); }catch(e){} const o=document.createElement('div'); o.id='defeat'; o.innerHTML=`<div class="dfbox"><div class="dft">${allyNm()}が たおれた…</div><div class="dfs">まけちゃった…!<br>ホームから つづきを たたかおう!</div><button class="go" id="dfHome">ホームへ</button></div>`; $('app').appendChild(o);
+  $('dfHome').onclick=()=>{ saveProg(true); o.remove(); if(a) a.classList.remove('down'); SES.abort=true; resolvePending({abort:true}); B.active=false; try{ speechSynthesis.cancel(); }catch(e){} renderHome(); res(); }; }); }
+function missStrike(){ if(!SES||SES.kind==='free'||SES.abort||SES.struck===SES.i) return Promise.resolve(); SES.struck=SES.i; SES.hearts=Math.max(0,SES.hearts-1); const lost=SES.hearts, dead=lost<=0;
+  return new Promise(async res=>{ try{ const a=$('allyBox'),d=$('dragonBox'),f=$('fx'),ar=$('arena').getBoundingClientRect(),ab=a.getBoundingClientRect(),db=d.getBoundingClientRect(); const dx=Math.max(30,Math.min(ar.width*.5,(db.left-ab.right)*.9+db.width*.3));
+    try{ d.animate([{transform:'translateX(0)'},{transform:`translateX(${-dx}px) rotate(-8deg) scale(1.08)`,offset:.4},{transform:`translateX(${-dx}px) rotate(-8deg) scale(1.08)`,offset:.5},{transform:'translateX(0)'}],{duration:760,easing:'ease-in-out'}); }catch(e){}
+    setTimeout(()=>{ try{ const im=document.createElement('div'); im.className='impact foe'; im.style.left=(ab.left+ab.width*.45-ar.left)+'px'; im.style.top=(ab.top+ab.height*.55-ar.top)+'px'; f.appendChild(im); setTimeout(()=>im.remove(),550); a.classList.remove('hurt'); void a.offsetWidth; a.classList.add('hurt'); setTimeout(()=>a.classList.remove('hurt'),650); const t=document.createElement('div'); t.className='foetx'; t.textContent=dead?'ああっ!':'いたっ!'; f.appendChild(t); setTimeout(()=>t.remove(),1050); tone([[200,.09],[150,.14]]); heartsUI(lost); }catch(e){} },300);
+    await sleep(1000); }catch(e){ heartsUI(); }
+  if(dead&&!SES.abort) await defeatScreen(); res(); }); }
+function saveProg(cur){ if(!SES||SES.kind!=='lesson') return; state.prog={k:todayKey(),ld:state.lessonDone,i:cur?SES.i:SES.i+1,steps:SES.steps,done:SES.done,dw:SES.dw||0,hpf:SES.hpf==null?1:SES.hpf,xp:SES.xp,lv0:SES.lv0}; save(); }
 let hitP=null;
 function zkToast(t){ try{ document.querySelectorAll('.zkt').forEach(x=>x.remove()); const d=document.createElement('div'); d.className='zkt'; d.textContent='まだ とりもどしてないよ。ドラゴンから とりもどそう!'; document.body.appendChild(d); setTimeout(()=>{ d.classList.add('out'); },1700); setTimeout(()=>d.remove(),2200); t.classList.remove('shk'); void t.offsetWidth; t.classList.add('shk'); tone([[196,.12],[147,.2]]); }catch(e){} }
 async function startSession(kind,free){
@@ -1454,11 +1549,14 @@ async function startSession(kind,free){
   tone([[1,.01]]);
   const dragon=kind==='lesson'?dragonFor(state.lessonDone):zako();
   let noxp=false; if(kind==='extra'){ if(rxLeft()<=0){ const yes=await ask('きょうの ふくしゅうは ここまで','これいじょうは XPが たまらないよ。あした また やろう','やる','やめる'); if(!yes) return; noxp=true; } else { rxState().n++; save(); } }
-  SES={noxp,kind,steps:kind==='free'?[{t:'watch',c:free},{t:'trace',c:free},{t:'blank',c:free,free:true}]:buildPlan(kind),i:0,abort:false,done:0,xp:0,lv0:lvOf(state.xp).l,dragon};
+  let resume=null; if(kind==='lesson'){ const pr=state.prog; if(pr&&pr.ld===state.lessonDone&&Array.isArray(pr.steps)&&pr.i>=0&&pr.i<pr.steps.length) resume=pr; if(!resume&&state.prog){ delete state.prog; save(); } }
+  if(kind==='lesson'&&!resume&&state.lessonDone>0&&state.lessonDone<DRAGONS.length){ try{ await travelScene(state.lessonDone-1,state.lessonDone,{lv:true}); }catch(e){ console.error(e); } }
+  SES={noxp,kind,steps:kind==='free'?[{t:'watch',c:free},{t:'trace',c:free},{t:'blank',c:free,free:true}]:(resume?resume.steps:buildPlan(kind)),i:0,abort:false,done:0,xp:0,lv0:lvOf(state.xp).l,dragon,hearts:MAXH};
+  if(resume){ SES.done=resume.done; SES.dw=resume.dw; SES.hpf=resume.hpf; SES.xp=resume.xp; SES.lv0=resume.lv0; }
   show('play'); B.active=true; sizeBoard();
-  bgmPlay('battle'); $('allyBox').innerHTML=`<div class="flip"><div class="dragon">${allyArt(allyStage(lvOf(state.xp).l))}</div></div>`; refreshBgm(); $('dragonBox').innerHTML=dragonSVG(dragon); setScene(dragon); (document.querySelector('.field')||{classList:{toggle(){}}}).classList.toggle('kingb',!!dragon.crown); $('dragonBox').className='dragon enter'; $('dName').textContent=(dragon.t?dragon.t+' ':'')+dragon.n; setHP(1); updateHero();
-  banner(kind==='lesson'?`${dragon.t}${dragon.n}が あらわれた!`:`${dragon.t} ${dragon.n}が あらわれた!`); if(kind==='extra') setTimeout(()=>{ if(SES&&!SES.abort) banner('「おぼえた もじを まもる ふくしゅうの たたかいだ!」'); },2000); if(kind==='lesson'&&SAY[Math.min(state.lessonDone,SAY.length-1)]) setTimeout(()=>{ if(SES&&!SES.abort) banner('「'+SAY[Math.min(state.lessonDone,SAY.length-1)]+'」'); },2000);
-  for(SES.i=0;SES.i<SES.steps.length;SES.i++){
+  bgmPlay('battle'); $('allyBox').innerHTML=`<div class="flip"><div class="dragon">${allyArt(allyStage(lvOf(state.xp).l))}</div></div>`; refreshBgm(); $('dragonBox').innerHTML=dragonSVG(dragon); setScene(dragon); (document.querySelector('.field')||{classList:{toggle(){}}}).classList.toggle('kingb',!!dragon.crown); $('dragonBox').className='dragon enter'; $('dName').textContent=(dragon.t?dragon.t+' ':'')+dragon.n; setHP(resume?resume.hpf:1); updateHero(); heartsUI();
+  banner(resume?'つづきから! たたかいを さいかい!':kind==='lesson'?`${dragon.t}${dragon.n}が あらわれた!`:`${dragon.t} ${dragon.n}が あらわれた!`); if(kind==='extra') setTimeout(()=>{ if(SES&&!SES.abort) banner('「おぼえた もじを まもる ふくしゅうの たたかいだ!」'); },2000); if(kind==='lesson'&&!resume&&SAY[Math.min(state.lessonDone,SAY.length-1)]) setTimeout(()=>{ if(SES&&!SES.abort) banner('「'+SAY[Math.min(state.lessonDone,SAY.length-1)]+'」'); },2000);
+  for(SES.i=(resume?resume.i:0);SES.i<SES.steps.length;SES.i++){
     if(SES.abort) return;
     const st=SES.steps[SES.i]; let r; hitP=null;
     try{ r=await runStep(st); }catch(e){ console.error(e); r={}; }
@@ -1466,11 +1564,12 @@ async function startSession(kind,free){
     applyResult(st,r);
     if(!hitP) hitP=hitDragon(st,r);
     await hitP; hitP=null;
+    if(!SES.abort&&SES.i<SES.steps.length-1) saveProg();
   }
   if(SES.abort) return;
   finishSession();
 }
-$('btnClose').onclick=async()=>{ if(!SES) return; const yes=await ask('ホームに もどる?','ここまでの けいけんちは のこるよ','ホームへ','つづける'); if(!yes||!SES) return; SES.abort=true; resolvePending({abort:true}); B.active=false; try{speechSynthesis.cancel();}catch(e){} renderHome(); };
+$('btnClose').onclick=async()=>{ if(!SES) return; const yes=await ask('ホームに もどる?',SES.kind==='lesson'?'ここまでの けいけんちは のこるよ。つづきから できるよ':'ここまでの けいけんちは のこるよ','ホームへ','つづける'); if(!yes||!SES) return; SES.abort=true; resolvePending({abort:true}); B.active=false; try{speechSynthesis.cancel();}catch(e){} renderHome(); };
 
 function pickWeak(exclude,n,noSmall){ const now=Date.now(); return Object.keys(state.learned).filter(c=>!exclude.includes(c)&&!(noSmall&&SMALLS.includes(c))).map(c=>{const L=state.learned[c]; return {c,s:L.box+(L.box>=5?10:0)-Math.min((now-L.last)/864e5,10)*.3+Math.random()*.6};}).sort((a,b)=>a.s-b.s).slice(0,n).map(x=>x.c); }
 function buildPlan(kind){
@@ -1508,7 +1607,7 @@ async function stepChoose(st){
   cw.innerHTML=opts.map(o=>`<button class="opt" data-c="${o}">${o}</button>`).join('');
   setTimeout(()=>speak(say),250);
   let tries=0;
-  await new Promise(res=>{ cw.querySelectorAll('.opt').forEach(b=>b.onclick=async()=>{ if(b.dataset.c===c){ b.classList.add('ok'); sndOK(); speak(say); await sleep(900); res(); } else { tries++; b.classList.add('ng'); sndNG(); speak(say); } }); pending=()=>res(); });
+  await new Promise(res=>{ cw.querySelectorAll('.opt').forEach(b=>b.onclick=async()=>{ if(b.dataset.c===c){ b.classList.add('ok'); sndOK(); speak(say); await sleep(900); res(); } else { tries++; b.classList.add('ng'); sndNG(); speak(say); const sp=missStrike(); if(SES&&SES.hearts<=0){ await sp; if(SES.abort) res(); } } }); pending=()=>res(); });
   return {ok:true,tries:tries+1};
 }
 
@@ -1566,7 +1665,7 @@ async function stepFree(st){
   for(;;){
     const r=await wait(); if(r&&r.abort) return {abort:true};
     if(r.ok){ B.locked_input=true; if(isWord){ const sl=$('slot'); if(sl){ sl.classList.add('fill'); sl.textContent=c; } } return await celebrate({ok:true,clean:tries===0&&!hint}); }
-    tries++; sndNG(); roar(); $('boardWrap').classList.remove('shake'); void $('boardWrap').offsetWidth; $('boardWrap').classList.add('shake');
+    tries++; sndNG(); roar(); $('boardWrap').classList.remove('shake'); void $('boardWrap').offsetWidth; $('boardWrap').classList.add('shake'); { const sp=missStrike(); if(SES&&SES.hearts<=0) await sp; if(!SES||SES.abort) return {abort:true}; }
     if(tries===1){ clear(); hint=true; B.hintUntil=performance.now()+2600; coach('おしい! うすい じを みて、もういちど かこう'); }
     else{ B.locked_input=true; coach('いっしょに なぞってみよう'); await sleep(900); const res=await runGuideAfterFail(c); if(res&&res.abort) return res; return {ok:false}; }
   }
@@ -1629,7 +1728,7 @@ function finishSession(){
   B.active=false;
   const S=SES, d=S.dragon; let lv1=lvOf(state.xp).l, legend=null;
   let got=null;
-  if(S.kind==='lesson'){ const k=todayKey(); const idx=state.lessonDone; got=(LESSONS[idx]&&LESSONS[idx].length)?LESSONS[idx]:null; state.lessonDone=Math.min(LESSONS.length,state.lessonDone+1); state.days[k]={lesson:state.lessonDone,dragon:idx}; save(); }
+  if(S.kind==='lesson'){ const k=todayKey(); const idx=state.lessonDone; got=(LESSONS[idx]&&LESSONS[idx].length)?LESSONS[idx]:null; state.lessonDone=Math.min(LESSONS.length,state.lessonDone+1); state.days[k]={lesson:state.lessonDone,dragon:idx}; delete state.prog; save(); }
   const cleared=S.kind==='lesson'&&state.lessonDone>=LESSONS.length&&!state.seenEnd;
   if(cleared){ state.xp=Math.max(state.xp,xpAt(FINAL_LV)); save(); }
   const e=$('end'); show('end'); bgmPlay('home');
@@ -1637,7 +1736,7 @@ function finishSession(){
   const head=S.kind==='lesson'?`${d.n}を たおした!`:`${d.n}を たおした!`;
   const ret=got?`<div class="ret">${got.map(c=>`<span>${glyphSVG(c,9)}</span>`).join('')}</div><p>「${got.join(' ')}」を とりもどした!</p>`:'';
   const lvl=lv1>S.lv0?`<p class="xpline">レベルアップ! Lv.${S.lv0} → Lv.${lv1} ${titleOf(lv1)}</p>`:`<p>Lv.${lv1} ${titleOf(lv1)}</p>`;
-  e.innerHTML=`<h1>${head}</h1>${card}${ret}<p class="xpline">+${S.xp} XP</p>${lvl}${streak()>1&&state.days[todayKey()]?`<p>れんぞく ${streak()}にち!</p>`:''}${S.kind==='lesson'&&!cleared?`<p class="hintp" style="text-align:center">${state.lessonDone}にちめ クリア! ${state.lessonDone===LESSONS.length-1?'つぎは いよいよ キングとの さいごの たたかい!'+(gateNeed()>0?'<br>Lv.'+gateLv()+'に なると たたかえるよ。あと '+gateNeed()+'XP! ザコドラで ためよう':''):'つぎは '+(state.lessonDone+1)+'にちめ。'+(gateNeed()>0?' あと '+gateNeed()+'XPで つぎの ドラゴンと たたかう!':'')}<br>あした また ホームから「たたかう!」を おしてね</p>`:''}${S.kind==='extra'?`<p class="hintp" style="text-align:center">ザコドラを たおして、${allyNm()}が きたえられたよ!${S.noxp?'<br>きょうの ふくしゅうXPは おしまい! また あした やろう':S.cut?'<br>きょうの ふくしゅうの けいけんちは いっぱい! あたらしい カタカナを おぼえると、また きたえられるよ':''}</p>`:''}<button class="go" id="eHome" style="max-width:360px;width:100%;margin-top:6px">${cleared?'エンディングへ ▶':'ホームへ'}</button>${S.kind==='lesson'&&!cleared?'<button class="ghost sub2" id="eSave" style="max-width:360px;width:100%;margin-top:8px">きょうの きろくを ほぞんしよう</button>':''}${S.kind==='lesson'&&!cleared?'<button class="ghost sub2" id="eNext" style="max-width:360px;margin-top:8px">つづけて つぎの にちに すすむ</button>':''}`;
+  e.innerHTML=`<h1>${head}</h1>${card}${ret}<p class="xpline">+${S.xp} XP</p>${lvl}${streak()>1&&state.days[todayKey()]?`<p>れんぞく ${streak()}にち!</p>`:''}${S.kind==='lesson'&&!cleared?`<p class="hintp" style="text-align:center">${state.lessonDone<DRAGONS.length-1?`<span style="display:block;margin-bottom:6px;color:#ffe14d;font-weight:800">つぎの たびさきは ${PLACE[Math.min(state.lessonDone,PLACE.length-1)]}!</span>`:''}${state.lessonDone}にちめ クリア! ${state.lessonDone===LESSONS.length-1?'つぎは いよいよ キングとの さいごの たたかい!'+(gateNeed()>0?'<br>Lv.'+gateLv()+'に なると たたかえるよ。あと '+gateNeed()+'XP! ザコドラで ためよう':''):'つぎは '+(state.lessonDone+1)+'にちめ。'+(gateNeed()>0?' あと '+gateNeed()+'XPで つぎの ドラゴンと たたかう!':'')}<br>あした また ホームから「たたかう!」を おしてね</p>`:''}${S.kind==='extra'?`<p class="hintp" style="text-align:center">ザコドラを たおして、${allyNm()}が きたえられたよ!${S.noxp?'<br>きょうの ふくしゅうXPは おしまい! また あした やろう':S.cut?'<br>きょうの ふくしゅうの けいけんちは いっぱい! あたらしい カタカナを おぼえると、また きたえられるよ':''}</p>`:''}<button class="go" id="eHome" style="max-width:360px;width:100%;margin-top:6px">${cleared?'エンディングへ ▶':'ホームへ'}</button>${S.kind==='lesson'&&!cleared?'<button class="ghost sub2" id="eSave" style="max-width:360px;width:100%;margin-top:8px">きょうの きろくを ほぞんしよう</button>':''}${S.kind==='lesson'&&!cleared?'<button class="ghost sub2" id="eNext" style="max-width:360px;margin-top:8px">つづけて つぎの にちに すすむ</button>':''}`;
   const es=$('eSave'); if(es) es.onclick=openBackup;
   const en=$('eNext'); if(en) en.onclick=async()=>{ const yes=await ask('つづけて すすむ?','きょうは もう 1かい やったよ。つづけて やると ながくなるよ','すすむ!','やめる'); if(!yes) return; state.lessonBonus=state.lessonDone; save(); renderHome(); };
   $('eHome').onclick=cleared?async()=>{ await playStory(endingScenes(),'ending'); if(PREV){ state=JSON.parse(PREV); PREV=null; } else { state.seenEnd=true; } save(); renderHome(); }:renderHome;
